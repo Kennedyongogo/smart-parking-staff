@@ -19,10 +19,9 @@ export default defineConfig({
       },
       includeAssets: ["favicon.ico"],
       manifest: {
-        name: "Vihiga LIMS eDAMS Admin Portal",
-        short_name: "Vihiga LIMS Admin",
-        description:
-          "Vihiga County - Electronic Development Application Management System Admin Portal",
+        name: "County Parking Staff Portal",
+        short_name: "Staff Parking",
+        description: "County parking staff sign-in and assigned lots map.",
         theme_color: "#ffffff",
         icons: [
           {
