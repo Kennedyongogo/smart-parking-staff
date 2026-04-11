@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
-import { parkingLoginRequest, persistStaffParkingSession } from "../parkingApi";
+import { getBrowserGeoOnce, parkingLoginRequest, persistStaffParkingSession } from "../parkingApi";
 import {
   Box,
   Typography,
@@ -169,7 +169,12 @@ export default function StaffPortalLanding() {
     }
     setLoginLoading(true);
     try {
-      const { ok, payload } = await parkingLoginRequest(em, password);
+      const geo = await getBrowserGeoOnce({
+        timeoutMs: 20000,
+        maximumAge: 0,
+        enableHighAccuracy: true,
+      });
+      const { ok, payload } = await parkingLoginRequest(em, password, geo);
       const inner = payload?.data;
       if (!ok || !payload?.success) {
         const msg = payload?.message || "Invalid credentials.";

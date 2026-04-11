@@ -10,6 +10,7 @@ import {
   fetchLotSpaces,
   fetchStaffParkingLots,
   getParkingUser,
+  recordFieldPresencePing,
 } from "../parkingApi";
 
 delete L.Icon.Default.prototype._getIconUrl;
@@ -149,8 +150,51 @@ export default function StaffParkingMapPage() {
     return [c.lat, c.lng];
   }, [mapBounds]);
 
-  const handleLogout = () => {
-    clearStaffParkingSession();
+  /** Stream location while on this page so admin map gets coords soon after GPS is allowed (not only every 2 min). */
+  useEffect(() => {
+    const fieldSessionId = localStorage.getItem("fieldSessionId");
+    if (!fieldSessionId || typeof navigator === "undefined" || !navigator.geolocation) return undefined;
+
+    let cancelled = false;
+    let lastSent = 0;
+    const minMsBetweenPings = 20000;
+
+    const sendPing = async (lat, lng, accuracy_m) => {
+      if (cancelled || lat == null || lng == null || Number.isNaN(lat) || Number.isNaN(lng)) return;
+      const now = Date.now();
+      if (now - lastSent < minMsBetweenPings) return;
+      lastSent = now;
+      try {
+        await recordFieldPresencePing({
+          fieldSessionId,
+          lat,
+          lng,
+          accuracy_m: accuracy_m != null && Number.isFinite(accuracy_m) ? accuracy_m : undefined,
+          source: "browser_gps",
+        });
+      } catch {
+        /* e.g. session closed, token expired */
+      }
+    };
+
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        void sendPing(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy);
+      },
+      () => {
+        /* denied or unavailable */
+      },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 }
+    );
+
+    return () => {
+      cancelled = true;
+      navigator.geolocation.clearWatch(watchId);
+    };
+  }, []);
+
+  const handleLogout = async () => {
+    await clearStaffParkingSession();
     navigate("/", { replace: true });
   };
 
